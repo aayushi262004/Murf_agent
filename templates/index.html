@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Agent</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      max-width: 500px;
+      width: 90%;
+      text-align: center;
+    }
+
+    .title {
+      font-size: 32px;
+      font-weight: 600;
+      margin-bottom: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+
+    .section {
+      margin-bottom: 50px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 500;
+      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #333;
+      font-size: 16px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      background: rgba(255, 255, 255, 1);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #00bcd4 0%, #00acc1 100%);
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 50px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 150px;
+      margin: 5px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(0, 188, 212, 0.4);
+    }
+
+    .btn:disabled {
+      background: rgba(255, 255, 255, 0.3);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .audio-player {
+      width: 100%;
+      margin: 20px 0;
+      border-radius: 50px;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .audio-player::-webkit-media-controls-panel {
+      background-color: rgba(255, 255, 255, 0.1);
+      border-radius: 50px;
+    }
+
+    .recording-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .transcription-container {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 20px;
+      margin-top: 20px;
+      text-align: left;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .transcription-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #00bcd4;
+    }
+
+    .status-message {
+      background: rgba(0, 188, 212, 0.2);
+      border: 1px solid rgba(0, 188, 212, 0.5);
+      border-radius: 10px;
+      padding: 15px;
+      margin: 20px 0;
+      color: #00bcd4;
+    }
+
+    .error-message {
+      background: rgba(244, 67, 54, 0.2);
+      border: 1px solid rgba(244, 67, 54, 0.5);
+      color: #f44336;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 30px 20px;
+      }
+
+      .title {
+        font-size: 28px;
+      }
+
+      .section-title {
+        font-size: 20px;
+      }
+
+      .recording-buttons {
+        flex-direction: column;
+      }
+
+      .btn {
+        min-width: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1 class="title">
+      🎤 Hi, This is Murf Voice Agent
+    </h1>
+
+    <!-- Text-to-Speech Section -->
+    <div class="section">
+      <div class="input-group">
+        <select id="voiceSelector" aria-label="Select Voice">
+          <option>Loading voices...</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <input type="text" id="textInput" placeholder="Type something inspiring..." />
+      </div>
+      <div class="input-group">
+        <button id="generateBtn" class="btn btn-full">Generate</button>
+      </div>
+      <div class="input-group">
+        <audio id="audioPlayer" class="audio-player hidden" controls></audio>
+      </div>
+      <div id="errorDisplay" class="status-message error-message hidden"></div>
+    </div>
+
+    <!-- Speech-to-Text Section -->
+    <div class="section">
+      <h2 class="section-title">🎧 Echo Bot</h2>
+
+      <div class="recording-buttons">
+        <button id="startBtn" class="btn">Start Recording</button>
+        <button id="stopBtn" class="btn" disabled>Stop Recording</button>
+      </div>
+
+      <div id="transcriptionStatus" class="status-message hidden"></div>
+      <div class="input-group">
+        <audio id="recordedAudio" class="audio-player hidden" controls></audio>
+      </div>
+      <div id="transcriptionContainer" class="transcription-container hidden">
+        <div class="transcription-title">Transcription:</div>
+        <div id="transcriptionResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Text-to-Speech functionality
+    let voices = [];
+    let selectedVoice = null;
+
+    // Load available voices
+    function loadVoices() {
+      voices = speechSynthesis.getVoices();
+      const voiceSelector = document.getElementById('voiceSelector');
+
+      if (voices.length === 0) {
+        voiceSelector.innerHTML = '<option>No voices available</option>';
+        return;
+      }
+
+      voiceSelector.innerHTML = '';
+      voices.forEach((voice, index) => {
+        const option = document.createElement('option');
+        option.value = index;
+        option.textContent = `${voice.name} (${voice.lang})`;
+        if (voice.default) {
+          option.selected = true;
+          selectedVoice = voice;
+        }
+        voiceSelector.appendChild(option);
+      });
+
+      if (!selectedVoice && voices.length > 0) {
+        selectedVoice = voices[0];
+      }
+    }
+
+    // Voice selection change
+    document.getElementById('voiceSelector').addEventListener('change', function (e) {
+      const selectedIndex = e.target.value;
+      if (selectedIndex !== '' && voices[selectedIndex]) {
+        selectedVoice = voices[selectedIndex];
+      }
+    });
+
+    // Generate speech
+    document.getElementById('generateBtn').addEventListener('click', function () {
+      const text = document.getElementById('textInput').value.trim();
+      const errorDisplay = document.getElementById('errorDisplay');
+      const audioPlayer = document.getElementById('audioPlayer');
+
+      // Clear previous errors
+      errorDisplay.classList.add('hidden');
+      audioPlayer.classList.add('hidden');
+
+      if (!text) {
+        showError('Please enter some text to generate speech.');
+        return;
+      }
+
+      if (!selectedVoice) {
+        showError('No voice selected. Please select a voice.');
+        return;
+      }
+
+      // Create speech synthesis utterance
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.voice = selectedVoice;
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.volume = 1;
+
+      // Show audio player and speak
+      audioPlayer.classList.remove('hidden');
+      speechSynthesis.speak(utterance);
+    });
+
+    function showError(message) {
+      const errorDisplay = document.getElementById('errorDisplay');
+      errorDisplay.textContent = message;
+      errorDisplay.classList.remove('hidden');
+    }
+
+    // Load voices when available
+    speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    loadVoices(); // Initial load
+
+    // Speech-to-Text functionality
+    let mediaRecorder;
+    let recordedChunks = [];
+    let recognition;
+
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const transcriptionStatus = document.getElementById('transcriptionStatus');
+    const transcriptionContainer = document.getElementById('transcriptionContainer');
+    const transcriptionResult = document.getElementById('transcriptionResult');
+    const recordedAudio = document.getElementById('recordedAudio');
+
+    // Check for speech recognition support
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+    }
+
+    startBtn.addEventListener('click', startRecording);
+    stopBtn.addEventListener('click', stopRecording);
+
+    async function startRecording() {
+      try {
+        // Reset previous recording
+        recordedChunks = [];
+        transcriptionContainer.classList.add('hidden');
+        recordedAudio.classList.add('hidden');
+
+        // Get user media
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            sampleRate: 44100
+          }
+        });
+
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+
+        mediaRecorder.ondataavailable = function (event) {
+          if (event.data.size > 0) {
+            recordedChunks.push(event.data);
+          }
+        };
+
+        mediaRecorder.onstop = function () {
+          const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+          const audioUrl = URL.createObjectURL(blob);
+          recordedAudio.src = audioUrl;
+          recordedAudio.classList.remove('hidden');
+
+          // Stop all tracks
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        mediaRecorder.start();
+
+        // Start speech recognition if available
+        if (recognition) {
+          recognition.start();
+          recognition.onresult = function (event) {
+            let finalTranscript = '';
+            let interimTranscript = '';
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript += transcript + ' ';
+              } else {
+                interimTranscript += transcript;
+              }
+            }
+
+            transcriptionResult.textContent = finalTranscript + interimTranscript;
+            if (finalTranscript || interimTranscript) {
+              transcriptionContainer.classList.remove('hidden');
+            }
+          };
+
+          recognition.onerror = function (event) {
+            console.error('Speech recognition error:', event.error);
+            showStatus('Speech recognition error: ' + event.error, true);
+          };
+        }
+
+        startBtn.disabled = true;
+        stopBtn.disabled = false;
+        showStatus('Recording... Speak clearly into your microphone');
+
+      } catch (error) {
+        console.error('Error accessing microphone:', error);
+        showStatus('Error accessing microphone. Please check permissions.', true);
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+      }
+
+      if (recognition) {
+        recognition.stop();
+      }
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      showStatus('Recording stopped. Processing...');
+
+      setTimeout(() => {
+        transcriptionStatus.classList.add('hidden');
+      }, 2000);
+    }
+
+    function showStatus(message, isError = false) {
+      transcriptionStatus.textContent = message;
+      transcriptionStatus.className = isError ?
+        'status-message error-message' : 'status-message';
+      transcriptionStatus.classList.remove('hidden');
+    }
+
+    // Initialize the app
+    document.addEventListener('DOMContentLoaded', function () {
+      // Check for required APIs
+      if (!('mediaDevices' in navigator)) {
+        showStatus('Media devices not supported in this browser', true);
+      }
+
+      if (!('speechSynthesis' in window)) {
+        showError('Speech synthesis not supported in this browser');
+      }
+    });
+  </script>
+</body>
+
+</html>
